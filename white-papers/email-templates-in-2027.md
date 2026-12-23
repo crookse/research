@@ -41,16 +41,15 @@ So in 2027, one template will still have to work in both. The example below is w
 
 The example is plain JavaScript that builds a complete branded email. It has no imports, exports or dependencies, so you can paste it into any JavaScript project. You call one function, `buildHtml`, with a heading and the body HTML. It returns the finished HTML, ready to hand to whatever sends your email.
 
-The email is a single white card, up to 700 pixels wide, on a gray background. From top to bottom, it has a banner image, the date, the heading, your content, a sign-off and a copyright footer.
+The email is a single white card, up to 700 pixels wide, on a gray background. From top to bottom, it has the date, the heading, your content, a sign-off and a copyright footer.
 
 These are the parts that matter most for working in both versions of Outlook:
 
 | What the code does | Why |
 | --- | --- |
 | Builds the layout from tables | Classic Outlook can't be trusted with `div` layouts |
-| Adds a fixed-width table inside conditional comments | Classic Outlook ignores `max-width`, so it needs a set width. Other email apps skip this code |
+| Wraps the card in a "ghost table": a fixed-width table inside conditional comments, which only classic Outlook sees | Classic Outlook ignores `max-width`, so it needs a set width. Other email apps skip the ghost table and use `max-width` |
 | Puts the important styles inline | The email still holds together if an app removes the `<style>` blocks |
-| Sets the banner's size in HTML attributes as well as CSS | Classic Outlook ignores image sizes set in CSS |
 | Uses newer CSS, such as the card's shadow, only as decoration | Nothing breaks where it isn't supported |
 
 Two helper functions protect the email from bad input. `escapeHtml` makes plain text safe to place in HTML and rejects missing or invalid values. `constrainImages` adds CSS that keeps wide images inside the card.
@@ -58,7 +57,6 @@ Two helper functions protect the email from bad input. `escapeHtml` makes plain 
 Before using it, note what the code leaves to you:
 
 - **Clean the body HTML first.** The `content` value isn't sanitized, so never pass in untrusted HTML.
-- **Attach the banner.** The message needs an inline attachment with the content ID `bannerImage`.
 - **Set image widths.** Give each image in your content a `width` attribute of 660 or less, because classic Outlook ignores the CSS that `constrainImages` adds.
 - **Replace the branding.** The DDD name, link and sign-off are placeholders.
 
@@ -72,12 +70,6 @@ Before using it, note what the code leaves to you:
  * @type {number}
  */
 const EMAIL_WIDTH = 700;
-
-/**
- * Banner height in pixels, derived from the source image's 700x218 ratio.
- * @type {number}
- */
-const BANNER_HEIGHT = Math.round((EMAIL_WIDTH * 218) / 700);
 
 /**
  * Inline font declaration, repeated on each cell because some clients don't inherit it.
@@ -174,12 +166,9 @@ function constrainImages(html) {
 /**
  * Wraps an HTML fragment in the branded, email-client-safe layout.
  *
- * The banner is loaded from `cid:bannerImage`, so the message must include an inline
- * attachment with that content ID.
- *
  * @param {Object} options - Template values.
- * @param {string|number} options.header - Plain-text heading, also used for the document title
- *   and in the banner's alt text. Escaped here.
+ * @param {string|number} options.header - Plain-text heading, also used for the document title.
+ *   Escaped here.
  * @param {string} [options.content=''] - HTML fragment for the body, without doctype, `<html>`,
  *   `<head>` or `<body>`. NOT sanitized here: sanitize it and inline its CSS before calling.
  *   If missing, the body is left empty.
@@ -246,11 +235,6 @@ function buildHtml({
         <table role="presentation" width="${EMAIL_WIDTH}" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td>
         <![endif]-->
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width: 100%; max-width: ${EMAIL_WIDTH}px; table-layout: fixed; margin: 0 auto; background-color: #ffffff; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);">
-          <tr>
-            <td align="center" style="padding: 0; font-size: 0; line-height: 0;">
-              <img src="cid:bannerImage" alt="${title} Image" width="${EMAIL_WIDTH}" height="${BANNER_HEIGHT}" border="0" style="display: block; width: 100%; max-width: ${EMAIL_WIDTH}px; height: auto; border: 0; outline: none; text-decoration: none; ${FONT} font-size: 18px; line-height: 27px; color: #005073;">
-            </td>
-          </tr>
           <tr>
             <td align="right" style="padding: 20px 20px 0; ${FONT} font-size: 12px; line-height: 18px; color: #555555; text-align: right;">
               ${escapeHtml(currentDate, 'currentDate')}
